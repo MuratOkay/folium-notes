@@ -397,6 +397,10 @@ terminal (creating a “Folium Notes” terminal if needed) and presses Enter.
 * With a multi-line selection every usable line is sent in order (fences and headings are dropped).
 * The command only runs in notes, so it cannot fire while you edit code.
 
+The **Commands** view groups the runnable commands of every note: lines inside shell code blocks
+(`bash`, `sh`, `zsh`, PowerShell, …) and `$` lines. Other fenced blocks, such as JavaScript, JSON or
+directory trees from pasted documentation, are ignored.
+
 The **Terminal Prompts** note is a good place to keep the commands you run every day (install, build, test,
 logs); no more copying and pasting between the note and the terminal.
 

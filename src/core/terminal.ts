@@ -64,25 +64,94 @@ export interface ExtractedCommand {
 }
 
 const PROMPT_MARKER = /^\s*(?:[-*+]|\d+[.)])?\s*(?:\[[ xX]\]\s*)?\$\s+\S/;
+/** A line that shows both a prompt and something to run — the only content taken from unlabelled fences. */
+const EXPLICIT_PROMPT = /^\s*(?:[-*+]|\d+[.)])?\s*(?:\[[ xX]\]\s*)?(?:\$|PS>|❯|λ)\s+\S/;
+const FENCE = /^(`{3,}|~{3,})(.*)$/;
+
+/** Fence info strings that mark a block as a list of shell commands. */
+const SHELL_LANGUAGES = new Set([
+  'ash',
+  'bash',
+  'bash-session',
+  'bat',
+  'batch',
+  'cmd',
+  'cmd-session',
+  'command',
+  'commands',
+  'console',
+  'csh',
+  'dash',
+  'dos',
+  'fish',
+  'ksh',
+  'nu',
+  'nushell',
+  'powershell',
+  'powershell-session',
+  'ps1',
+  'pwsh',
+  'pwsh-session',
+  'sh',
+  'sh-session',
+  'shell',
+  'shell-session',
+  'shellscript',
+  'shellsession',
+  'tcsh',
+  'terminal',
+  'zsh',
+  'zsh-session',
+]);
+
+interface FenceInfo {
+  char: string;
+  length: number;
+  /** Lower-case language name; empty for an unlabelled fence. */
+  language: string;
+}
+
+/** `bash`, `{.sh}`, `language-zsh`, `bash title="…"` → `bash`, `sh`, `zsh`, `bash`. */
+function fenceLanguage(info: string): string {
+  const token = info.trim().split(/[\s,;]+/)[0] ?? '';
+  return token
+    .replace(/^\{?\.?/, '')
+    .replace(/\}$/, '')
+    .replace(/^language-/, '')
+    .toLowerCase();
+}
 
 /**
- * Commands of a note for the Commands view: every line inside a fenced code block plus explicit
- * `$ command` lines (list markers and task checkboxes allowed) outside fences. Prose is ignored.
+ * Commands of a note for the Commands view: lines inside a shell fenced code block (```bash,
+ * ```sh, ```powershell, …) plus explicit `$ command` lines (list markers and task checkboxes
+ * allowed) outside fences. Prose and other code blocks — JavaScript, JSON, YAML, directory
+ * trees and the like — are ignored, so pasting a Markdown document does not fill the view.
+ * Unlabelled fences only contribute lines with an explicit prompt.
  */
 export function extractTerminalCommands(body: string): ExtractedCommand[] {
   const out: ExtractedCommand[] = [];
-  let fence: string | undefined;
+  let fence: FenceInfo | undefined;
   const lines = body.replace(/\r\n?/g, '\n').split('\n');
   for (let index = 0; index < lines.length; index++) {
     const raw = lines[index];
     const trimmed = raw.trim();
-    const fenceMatch = /^(```|~~~)/.exec(trimmed);
+    const fenceMatch = FENCE.exec(trimmed);
     if (fenceMatch) {
-      if (fence === fenceMatch[1]) fence = undefined;
-      else if (!fence) fence = fenceMatch[1];
-      continue;
+      const marker = fenceMatch[1];
+      if (!fence) {
+        fence = { char: marker[0], length: marker.length, language: fenceLanguage(fenceMatch[2]) };
+        continue;
+      }
+      // A closing fence uses the same character, is at least as long and has no info string.
+      if (marker[0] === fence.char && marker.length >= fence.length && !fenceMatch[2].trim()) {
+        fence = undefined;
+        continue;
+      }
+      // Any other fence-like line is content of the open block (e.g. ``` inside ````).
     }
     if (fence) {
+      if (fence.language && !SHELL_LANGUAGES.has(fence.language)) continue;
+      if (!fence.language && !EXPLICIT_PROMPT.test(raw)) continue;
       const parsed = terminalCommandFromLine(raw);
       if (parsed.text) out.push({ line: index + 1, text: parsed.text });
       continue;

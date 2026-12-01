@@ -175,7 +175,7 @@ export const VIEWS_WELCOME = [
   {
     view: 'folium.commands',
     contents:
-      'No terminal commands yet.\nTerminal commands are lines inside fenced code blocks (or `$ lines`) of your notes. [New from Template](command:folium.newFromTemplate)',
+      'No terminal commands yet.\nTerminal commands are lines inside shell code blocks (bash, sh, zsh, PowerShell, …) or `$ lines` in your notes. [New from Template](command:folium.newFromTemplate)',
   },
 ];
 

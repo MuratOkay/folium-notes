@@ -91,4 +91,78 @@ describe('extractTerminalCommands', () => {
     const body = ['## Run', '', '~~~bash', 'docker compose up', '~~~', '', 'Some explanation.'].join('\n');
     expect(extractTerminalCommands(body)).toEqual([{ line: 4, text: 'docker compose up' }]);
   });
+
+  it('ignores non-shell code blocks from a pasted Markdown document', () => {
+    const body = [
+      '# Project docs',
+      '',
+      '```js',
+      'const x = 1;',
+      'console.log(x);',
+      '```',
+      '',
+      '```json',
+      '{',
+      '  "name": "demo"',
+      '}',
+      '```',
+      '',
+      '```yaml',
+      'name: demo',
+      '```',
+      '',
+      '```markdown',
+      'Some prose.',
+      '```',
+    ].join('\n');
+    expect(extractTerminalCommands(body)).toEqual([]);
+  });
+
+  it('keeps shell blocks with language aliases and brace syntax', () => {
+    const body = [
+      '```sh',
+      'npm ci',
+      '```',
+      '',
+      '```{.zsh}',
+      'brew install jq',
+      '```',
+      '',
+      '```powershell',
+      'Get-ChildItem',
+      '```',
+      '',
+      '```language-bash',
+      'npm test',
+      '```',
+    ].join('\n');
+    expect(extractTerminalCommands(body)).toEqual([
+      { line: 2, text: 'npm ci' },
+      { line: 6, text: 'brew install jq' },
+      { line: 10, text: 'Get-ChildItem' },
+      { line: 14, text: 'npm test' },
+    ]);
+  });
+
+  it('only takes explicit prompts from unlabelled fences', () => {
+    const body = ['```', 'src/', '  app.ts', '$ npm test', '```'].join('\n');
+    expect(extractTerminalCommands(body)).toEqual([{ line: 4, text: 'npm test' }]);
+  });
+
+  it('keeps nested fences inside a longer fence so their contents stay ignored', () => {
+    const body = [
+      '````markdown',
+      'Run:',
+      '',
+      '```bash',
+      'npm ci',
+      '```',
+      '````',
+      '',
+      '```bash',
+      'npm test',
+      '```',
+    ].join('\n');
+    expect(extractTerminalCommands(body)).toEqual([{ line: 10, text: 'npm test' }]);
+  });
 });

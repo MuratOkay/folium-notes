@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+* Commands view: only shell code blocks (`bash`, `sh`, `zsh`, PowerShell, …) and explicit `$` lines
+  are listed. JavaScript, JSON, YAML, directory trees and other fenced blocks are ignored, so pasting a
+  Markdown document into a note no longer adds unrelated lines to the view. Unlabelled fences only
+  contribute lines with an explicit prompt, and longer/nested fences are matched correctly.
+
 ## 1.0.6
 
 * Sanitizer: keep safe `language-*`/`lang-*` classes on `<pre>`/`<code>` so imported

@@ -34,7 +34,8 @@ my-project/.notes/.templates/     ← team templates
   Placeholders, questions, prompt context, diagnostics, completion, hover and live preview.
 * **Terminal prompts.** Keep install/build/test commands in a note and send the current line (or a
   selection) to the integrated terminal with **Send Line to Terminal**; Markdown markers and `$` prompts are
-  stripped first. The **Commands** view lists every fenced-block command of your notes, ready to run.
+  stripped first. The **Commands** view lists the shell code blocks (bash, sh, zsh, PowerShell, …) and
+  `$` lines of your notes, ready to run.
 * **Code links.** `{ path, lines, text, endText }` snippets resolve exact › moved › moved-first ›
   fuzzy (≥ 75%) › lost, with CodeLens, gutter dots, hover, new-note-from-selection, link selection and
   re-capture (`Update Code Links`).
